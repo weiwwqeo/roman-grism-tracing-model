@@ -124,8 +124,6 @@ Each of nine folds withholds one pointing block from the detector fit. The compa
 | Model | Median | P90 | Above 0.5 px |
 |---|---:|---:|---:|
 | GDPS + blue edges | 0.15140 | 0.37906 | 4.087% |
-| v8 | 0.04469 | 0.13969 | 0.479% |
-| v8 with the v9 exposure mask | 0.04477 | 0.13964 | 0.480% |
 | **v9** | **0.04313** | **0.13732** | **0.474%** |
 
 P90 improved relative to v8 in all nine pointing blocks and on 17 of 18 detectors. WFI02 increased from 0.12084 to 0.12157 px. These same-field results do not establish absolute wavelength accuracy or performance in other fields.
