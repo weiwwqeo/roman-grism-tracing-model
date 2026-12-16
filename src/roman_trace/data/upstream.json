@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/RomanSpaceTelescope/GDPS_optical_model",
+  "commit": "7a5de6cacdc901854ad1e4aa601d0d63d72af7ee",
+  "date": "2026-12-15T21:29:30Z",
+  "blobs": {
+    "roman_gdps_optical_model/__init__.py": "16383986206795b71e081ad0ca507945cdd1951a",
+    "roman_gdps_optical_model/calc_pointing.py": "ec8f4243fd7b58f4b82c5480afab83a27b00c0b4",
+    "roman_gdps_optical_model/config/roman_wfi_grism_optmodel_20261214.yaml": "a39a9d483cf633edc9bb20ed62c21d87cbc80db3",
+    "roman_gdps_optical_model/optical_model.py": "5efa76d87d04847dd52fb472244246415fb0506d",
+    "roman_gdps_optical_model/optical_model_utils.py": "b835d0361962586a976167e098b429b28a059825"
+  }
+}
