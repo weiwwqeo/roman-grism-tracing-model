@@ -1,6 +1,6 @@
 # Roman Grism Trace
 
-Predict the **Roman WFI GRISM +1 centre line** on any of the 18 detectors. Version 9 combines the SSC GDPS optical model with a fixed correction per detector. Measure one blue-edge shift and rotation per exposure, then predict traces from direct-image positions, including sources with no detectable continuum.
+Predict the **Roman WFI GRISM** trace on any of the 18 detectors. This version combines the SSC GDPS optical model with a fixed correction per detector. Measure one blue-edge shift and rotation per exposure, then predict traces from direct-image positions, including sources with no detectable continuum.
 
 [Run the notebook](notebooks/roman_grism_trace.ipynb) · [Calibration and validation](docs/calibration.md) · [中文指南](docs/README.zh-CN.md) · [Upstream optical model](https://github.com/RomanSpaceTelescope/GDPS_optical_model)
 
