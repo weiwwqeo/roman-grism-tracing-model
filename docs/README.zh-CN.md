@@ -40,10 +40,38 @@ print(len(rows), rows[0], rows[-1])  # 705 2295 2999
 - 批量处理时每帧建立一次 `model = TraceModel(reg)`，按片调用 `model.get_trace(x0, y0, 7)`。标量输入返回三个一维数组，同片一维数组输入返回三个形状为 `(N, M)` 的数组，短谱末尾补 NaN。
 - 可指定公共波长网格 `wavelength=[1.1, 1.5, 1.8]`，或传绝对行号 `rows=[2300, 2600, 2900]` 反查波长。此时使用 0.985–1.94 µm 的模型范围，超出范围的行返回 NaN。验证范围仍为 1.065–1.835 µm。
 
-仅传像素和片号时，软件用内置映射近似 Dataset O 的 WFI_CEN GWCS。对 45 帧的 222,434 个位置，在同一配准和同一行上与原场角入口比较，横向绝对差的 P90 为 0.000013 px，最大值为 0.00173 px。这是两种入口的一致性。已有 L2 时优先用该帧自己的 GWCS，片号从文件读取。
+仅传像素和片号时，软件用内置映射近似 Dataset O 的 WFI_CEN GWCS。对 45 帧的 222,434 个位置，在同一配准和同一行上与原场角入口比较，横向绝对差的 P90 为 0.000013 px，最大值为 0.00173 px。这是两种入口的一致性。
+
+## 每次曝光的蓝端配准文件
+
+`pointing.json` 是 [`roman-trace register` 的输出](#处理自己的-l2-曝光)，保存用亮星光谱蓝端拟合出的平移和旋转。一次曝光的 18 块探测器共用一份，换曝光需重新求解。文件名可自定，文件内没有曝光编号，建议按曝光命名或分目录存放。
+
+下面是 [G28 的完整示例](../examples/G28.json)，[G01](../examples/G01.json) 有自己的配准结果。文件只包含这三个有限数值。
+
+```json
+{
+  "dx_fpa": -4.009388261025593,
+  "dy_fpa": -5.190250485942663,
+  "theta_rad": -9.752671036948056e-06
+}
+```
+
+1. 先绕焦平面中心 WFI_CEN 旋转 `theta_rad` 弧度。正角表示从焦平面 +x 轴转向 +y 轴。
+2. 再沿焦平面 x、y 轴分别平移 `dx_fpa`、`dy_fpa`，单位为等效像素（每像素 0.11″）。各片像素轴方向可能与焦平面坐标轴不同。模型内部已应用一次配准，输入源位置保持原值。
 
 ```python
-from roman_trace import open_l2
+from roman_trace import Registration, TraceModel
+
+reg = Registration.read("examples/G28.json")  # 仅用于 G28
+model = TraceModel(reg)
+```
+
+在 Python 中用 `register_exposure` 或 `fit_edges` 拟合后，可调用 `reg.write("pointing.json")` 保存。[演示 notebook](../notebooks/roman_grism_trace.ipynb) 用仓库自带的蓝端测量表复现 G28 的配准。
+
+已有 L2 时优先用该帧自己的 GWCS，片号从文件读取。
+
+```python
+from roman_trace import Registration, TraceModel, open_l2
 
 model = TraceModel(Registration.read("pointing.json"))
 with open_l2("wfi07_grism_cal.asdf") as detector:

@@ -49,6 +49,32 @@ print(len(rows), rows[0], rows[-1])  # 705 2295 2999
 
 The bundled `pixel_to_fpa` mapping approximates Dataset O's WFI_CEN GWCS. Across 222,434 positions in 45 exposures, the P90 absolute difference in x from using the original field angles at matched rows was 0.000013 px (maximum 0.00173 px). This compares two interfaces to the same model. For the exposure's own GWCS use `detector.get_trace` with [an open L2 file](#register-a-new-exposure).
 
+## Exposure registration file
+
+`pointing.json` is the output of [`roman-trace register`](#register-a-new-exposure). It stores the rigid motion fitted to bright stars' blue edges. All 18 detectors share one solution per exposure. The filename is arbitrary. The file has no exposure ID, so keep it associated with its exposure.
+
+Here is the complete [G28 example](examples/G28.json). [G01](examples/G01.json) has its own solution. Supply exactly three finite numbers.
+
+```json
+{
+  "dx_fpa": -4.009388261025593,
+  "dy_fpa": -5.190250485942663,
+  "theta_rad": -9.752671036948056e-06
+}
+```
+
+1. `theta_rad` rotates the focal plane about WFI_CEN in radians. A positive angle rotates the +x axis toward +y.
+2. `dx_fpa` and `dy_fpa` then shift along the focal-plane x and y axes in equivalent pixels (0.11 arcsec per pixel). Detector axes can differ. Leave catalogue positions unchanged and let the model apply this correction once.
+
+```python
+from roman_trace import Registration, TraceModel
+
+reg = Registration.read("examples/G28.json")  # G28 only
+model = TraceModel(reg)
+```
+
+To save a Python fit from `register_exposure` or `fit_edges`, call `reg.write("pointing.json")`. The [notebook](notebooks/roman_grism_trace.ipynb) reproduces G28 from the bundled blue-edge measurements.
+
 ## From sky coordinates to visible spectra
 
 With the `l2` extra, package 9.2 accepts catalogue RA and Dec in degrees. Use the best available multiband centroids. The L2 file selects the **detector receiving the light**. Its GWCS is evaluated beyond the detector boundary, so a source in a chip gap can contribute to both adjacent detectors. The model applies the exposure registration once.
