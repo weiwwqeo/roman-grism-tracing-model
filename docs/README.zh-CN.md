@@ -18,6 +18,38 @@ WFI03 的 76 个源提供 923 个 L2 测点。中图的线是 v9 预测，点是
 
 ![G28 的 18 片探测器，金圈为源位置，青线为 v9 预测](images/focal-plane.png)
 
+## 从 detector 像素位置直接调用
+
+软件包 9.1 新增 `get_trace`，沿用原来的 v9 校准系数。安装 `python -m pip install .` 后即可运行。下例使用 G28 的 WFI07 上的 #33580。
+
+```python
+import numpy as np
+from roman_trace import get_trace, Registration, TraceModel
+
+x0, y0 = 3984.1632759633258, 2862.951656439302
+reg = Registration.read("examples/G28.json")  # 只适用于 G28
+dxs, dys, wavs = get_trace(x0, y0, detector="WFI07", registration=reg)
+xt, yt = x0 + dxs, y0 + dys
+keep = (xt >= 0) & (xt < 4088) & (yt >= 0) & (yt < 4088)
+cols, rows = xt[keep], np.rint(yt[keep]).astype(int)
+print(len(rows), rows[0], rows[-1])  # 705 2295 2999
+```
+
+- 输入是多波段源投影到目标 L2 探测器上的未色散位置，像素从零计数。片号可用 `7` 或 `"WFI07"`。简写 `get_trace(x0, y0, 7)` 给出未做蓝端配准的名义几何。实际曝光传入该帧的配准，输入坐标无需提前加偏移。
+- `dxs, dys` 是相对输入位置的像素偏移，`wavs` 是对应波长，单位 µm。默认在 1.065–1.835 µm 范围内逐个整数 y 行采样，保留亚像素 x。先算谱迹再筛片内坐标，直接像在片外的源也可能有可用光谱。
+- 批量处理时每帧建立一次 `model = TraceModel(reg)`，按片调用 `model.get_trace(x0, y0, 7)`。标量输入返回三个一维数组，同片一维数组输入返回三个形状为 `(N, M)` 的数组，短谱末尾补 NaN。
+- 可指定公共波长网格 `wavelength=[1.1, 1.5, 1.8]`，或传绝对行号 `rows=[2300, 2600, 2900]` 反查波长。此时使用 0.985–1.94 µm 的模型范围，超出范围的行返回 NaN。验证范围仍为 1.065–1.835 µm。
+
+仅传像素和片号时，软件用内置映射近似 Dataset O 的 WFI_CEN GWCS。对 45 帧的 222,434 个位置，在同一配准和同一行上与原场角入口比较，横向绝对差的 P90 为 0.000013 px，最大值为 0.00173 px。这是两种入口的一致性。已有 L2 时优先用该帧自己的 GWCS，片号从文件读取。
+
+```python
+from roman_trace import open_l2
+
+model = TraceModel(Registration.read("pointing.json"))
+with open_l2("wfi07_grism_cal.asdf") as detector:
+    dxs, dys, wavs = detector.get_trace(model, x0, y0)
+```
+
 ## 先跑离线演示
 
 在仓库根目录用 Python 3.10 或更高版本创建独立环境。v8 和 v9 使用相同的导入名。

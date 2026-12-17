@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "roman-trace-v9"
-version = "9.0.0"
+version = "9.1.0"
 description = "Roman WFI grism +1 trace prediction with fixed SCA corrections and blue-edge registration"
 readme = "README.md"
 requires-python = ">=3.10"

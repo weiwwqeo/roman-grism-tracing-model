@@ -35,6 +35,10 @@ class Detector:
             *self.field(x, y), self.sca, wavelength, direct_xy=(x, y), baseline=baseline
         )
 
+    def get_trace(self, model, x, y, *, wavelength=None, rows=None):
+        """As TraceModel.get_trace, using this L2 GWCS and detector number."""
+        return model._offsets(x, y, self.sca, self.field(x, y), wavelength, rows)
+
     def at_rows(self, model, x, y, rows, *, baseline=False):
         return model.at_rows(
             *self.field(x, y), self.sca, rows, direct_xy=(x, y), baseline=baseline

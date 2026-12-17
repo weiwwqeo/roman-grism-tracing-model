@@ -4,8 +4,10 @@ import csv
 import json
 import unittest
 from pathlib import Path
+
 import numpy as np
-from roman_trace import __version__, Registration, TraceModel
+
+from roman_trace import Registration, TraceModel, __version__
 from roman_trace.model import DATA
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class ReleaseTests(unittest.TestCase):
     def test_mask(self):
         m = json.loads((DATA / "v9.json").read_text())
-        self.assertEqual(m["version"], __version__)
+        self.assertEqual(m["version"], "9.0.0")
+        self.assertEqual(__version__.split(".")[0], m["version"].split(".")[0])
         self.assertEqual(set(m["detectors"]), set(map(str, range(1, 19))))
         self.assertTrue(all(len(b) == 45 for b in m["detectors"].values()))
         excluded = {f"G{i:02}" for i in range(1, 46, 5)}

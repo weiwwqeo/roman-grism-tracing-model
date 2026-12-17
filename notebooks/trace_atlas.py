@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 from matplotlib import colormaps, rc_context
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.cm import ScalarMappable
@@ -13,7 +13,7 @@ from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.ticker import MaxNLocator
 
 from roman_trace import Registration, TraceModel
-from roman_trace.model import SCALE, configuration, native_position
+from roman_trace.model import configuration
 
 ROOT = Path(__file__).resolve().parents[1]
 INK, MUTED = "#11213a", "#506686"
@@ -94,20 +94,10 @@ def field_grid(model, n):
     """Evaluate v9 at y=y0 on a regular detector grid via the bundled FPA map."""
     x, y = np.meshgrid(*[np.linspace(0, 4087, 35)] * 2)
     x0, y0 = x.ravel(), y.ravel()
-    cx, cy = CENTERS[n]
-    fx, fy = 100 * cx + 2044.5 - x0, 100 * cy - 2044.5 + y0
-    # Invert the nearly affine direct-position mapping, whose axes have opposite parity.
-    for _ in range(10):
-        a, b = native_position(n, fx, fy)
-        fx += a - x0
-        fy += y0 - b
-    a, b = native_position(n, fx, fy)
-    if np.max(np.hypot(a - x0, b - y0)) > 1e-5:
-        raise ValueError(f"Inversion failed on SCA {n}")
-    pred, w = model.at_rows(fx * SCALE, fy * SCALE, n, y0[:, None], direct_xy=(x0, y0))
-    if not np.isfinite(pred).all():
+    dx, _, _ = model.get_trace(x0, y0, n, rows=y0[:, None])
+    if not np.isfinite(dx).all():
         raise ValueError(f"Direct-image row outside the model on SCA {n}")
-    return x, y, (pred[:, 0] - x0).reshape(x.shape)
+    return x, y, dx.reshape(x.shape)
 
 
 def l2_intercepts(model, b):

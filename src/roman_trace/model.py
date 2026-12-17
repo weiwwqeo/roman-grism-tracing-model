@@ -54,6 +54,8 @@ def configuration():
 
 
 def sca_id(sca):
+    if isinstance(sca, str) and sca.upper().startswith("WFI"):
+        sca = sca[3:]
     n = int(sca)
     if not 1 <= n <= 18 or float(sca) != n:
         raise ValueError("SCA must be an integer from 1 to 18")
@@ -167,6 +169,37 @@ class TraceModel:
             x = x + correction(self.beta[str(n)], a, b, y)
         return x, y
 
+    def get_trace(self, x, y, detector, *, wavelength=None, rows=None):
+        """Return dxs, dys (px) and wavs (µm) relative to native direct pixels.
+
+        Default sampling is one point per integer row in 1.065–1.835 µm.
+        Alternatively provide wavelengths or absolute rows. For the actual
+        exposure GWCS use Detector.get_trace instead of the bundled mapping.
+        """
+        n = sca_id(detector)
+        return self._offsets(x, y, n, pixel_to_fpa(x, y, n), wavelength, rows)
+
+    def _offsets(self, x, y, n, field, wavelength, rows):
+        single = np.ndim(x) == np.ndim(y) == 0
+        x0, y0 = vectors(x, y)
+        if wavelength is not None:
+            if rows is not None:
+                raise ValueError("Specify either wavelength or rows")
+            xx, yy = self.predict(*field, n, wavelength, direct_xy=(x0, y0))
+            w = np.broadcast_to(np.asarray(wavelength, float), xx.shape).copy()
+        else:
+            if rows is None:
+                grid = np.linspace(WAVE[0], WAVE[-1], 257)
+                gx, gy = self.predict(*field, n, grid, direct_xy=(x0, y0))
+                yy = _integer_rows(gx, gy)
+                xx, w = _invert_rows(gx, gy, grid, yy)
+            else:
+                xx, w = self.at_rows(*field, n, rows, direct_xy=(x0, y0))
+                yy = np.broadcast_to(np.asarray(rows, float), xx.shape)
+            yy = np.where(np.isfinite(w), yy, np.nan)
+        result = xx - x0[:, None], yy - y0[:, None], w
+        return tuple(a[0] for a in result) if single else result
+
     def get_beam_trace(
         self,
         xref_fpa,
@@ -185,7 +218,7 @@ class TraceModel:
         w = np.atleast_1d(np.asarray(wavelength, float))[None, :]
         return [
             {
-                "sca": int(sca),
+                "sca": sca_id(sca),
                 "order": "1",
                 "width": 1,
                 "trace_sca_x": a[None, :],
@@ -201,18 +234,32 @@ class TraceModel:
         x, y = self.predict(
             xref_fpa, yref_fpa, sca, grid, direct_xy=direct_xy, baseline=baseline
         )
-        rows = np.atleast_1d(np.asarray(rows, float))
-        if rows.ndim not in (1, 2):
-            raise ValueError("Rows must be scalar, 1D or 2D")
-        r = np.broadcast_to(rows, (len(x), rows.shape[-1]))
-        ans = np.full((*r.shape, 2), np.nan)
-        for i, (u, v) in enumerate(zip(x, y)):
-            ok = np.isfinite(u + v)
-            if ok.sum() >= 2 and np.all(np.diff(v[ok]) > 0):
-                ans[i] = CubicSpline(
-                    v[ok], np.column_stack((u[ok], grid[ok])), extrapolate=False
-                )(r[i])
-        return ans[:, :, 0], ans[:, :, 1]
+        return _invert_rows(x, y, grid, rows)
+
+
+def _integer_rows(x, y):
+    """Cover the modelled interval per source, padding shorter spectra with NaN."""
+    valid = np.isfinite(x + y)
+    start = np.ceil(np.min(y, where=valid, initial=np.inf, axis=1))
+    stop = np.floor(np.max(y, where=valid, initial=-np.inf, axis=1))
+    count = np.maximum(0, stop - start + 1).astype(int)
+    index = np.arange(count.max())
+    return np.where(index < count[:, None], start[:, None] + index, np.nan)
+
+
+def _invert_rows(x, y, grid, rows):
+    rows = np.atleast_1d(np.asarray(rows, float))
+    if rows.ndim not in (1, 2):
+        raise ValueError("Rows must be scalar, 1D or 2D")
+    r = np.broadcast_to(rows, (len(x), rows.shape[-1]))
+    ans = np.full((*r.shape, 2), np.nan)
+    for i, (u, v) in enumerate(zip(x, y)):
+        ok = np.isfinite(u + v)
+        if ok.sum() >= 2 and np.all(np.diff(v[ok]) > 0):
+            ans[i] = CubicSpline(
+                v[ok], np.column_stack((u[ok], grid[ok])), extrapolate=False
+            )(r[i])
+    return ans[:, :, 0], ans[:, :, 1]
 
 
 def native_design(n, fx, fy):
@@ -232,3 +279,33 @@ def native_map():
 
 def native_position(n, fx, fy):
     return (native_design(n, fx, fy) @ np.array(native_map()[str(n)])).T
+
+
+def pixel_to_fpa(x, y, detector):
+    """Approximate unregistered WFI_CEN angles (degrees) from zero-based L2 pixels."""
+    n = sca_id(detector)
+    x0, y0 = vectors(x, y)
+    cx, cy = configuration()["detector_model"]["xy_centers"][n]
+    fx, fy = 100 * cx + 2044.5 - x0, 100 * cy - 2044.5 + y0
+    # Invert the nearly affine native map. Detector x has opposite parity to FPA x.
+    for _ in range(12):
+        a, b = native_position(n, fx, fy)
+        if np.max(np.hypot(a - x0, b - y0)) < 1e-8:
+            return fx * SCALE, fy * SCALE
+        fx += a - x0
+        fy += y0 - b
+    raise ValueError(f"Native pixel inversion failed on WFI{n:02d}")
+
+
+def get_trace(x, y, detector, *, registration=None, wavelength=None, rows=None):
+    """Return (dxs, dys, wavs) for GRISM +1. Omit registration for nominal geometry.
+
+    Use zero-based undispersed x, y on one detector (1–18 or WFI01–WFI18).
+    Scalar inputs return three 1D arrays. A batch returns three (N, M) arrays,
+    padded with NaN for unequal lengths. Off-chip samples are retained.
+    """
+    if registration is None:
+        registration = Registration(0, 0, 0)
+    return TraceModel(registration).get_trace(
+        x, y, detector, wavelength=wavelength, rows=rows
+    )

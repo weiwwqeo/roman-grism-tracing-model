@@ -25,7 +25,31 @@ jupyter lab notebooks/roman_grism_trace.ipynb
 
 For prediction alone, use `python -m pip install .`. For Roman L2 ASDF input, use `python -m pip install ".[l2]"`. The model coefficients and reference configuration travel with the wheel. The [worked example](notebooks/roman_grism_trace.ipynb) runs offline after installation and uses only the small files in this checkout.
 
-## Predict a trace
+## Pipeline input in detector pixels
+
+Package 9.1 adds `get_trace` with the same v9 calibration. Supply the **zero-based undispersed** position projected onto the target L2 detector. The detector can be `7` or `"WFI07"`. This example uses G28 source #33580.
+
+```python
+import numpy as np
+from roman_trace import get_trace, Registration, TraceModel
+
+x0, y0 = 3984.1632759633258, 2862.951656439302
+reg = Registration.read("examples/G28.json")  # G28 only
+dxs, dys, wavs = get_trace(x0, y0, detector=7, registration=reg)
+xt, yt = x0 + dxs, y0 + dys
+on_chip = (xt >= 0) & (xt < 4088) & (yt >= 0) & (yt < 4088)
+cols, rows = xt[on_chip], np.rint(yt[on_chip]).astype(int)
+print(len(rows), rows[0], rows[-1])  # 705 2295 2999
+```
+
+- `dxs, dys` are offsets from the supplied position in pixels. `wavs` gives the corresponding wavelengths in µm. The default samples each integer y row in 1.065–1.835 µm. Retain the fractional x centre for extraction.
+- `get_trace(x0, y0, 7)` gives nominal geometry without exposure alignment. For science, fit [one registration per exposure](#register-a-new-exposure) and pass it once. Leave the input coordinates unshifted.
+- For catalogues reuse `model = TraceModel(reg)` and call `model.get_trace(x0, y0, 7)` with 1D arrays from one detector at a time. Scalar inputs return three 1D arrays. Batch outputs have shape `(N, M)` with NaN padding for shorter traces. Keep off-chip sources until you check where their spectra fall.
+- Use `wavelength=[1.1, 1.5, 1.8]` for a shared wavelength grid or `rows=[2300, 2600, 2900]` for absolute detector rows. Both use the full 0.985–1.94 µm model domain. Rows outside the model return NaN. Only 1.065–1.835 µm has been validated.
+
+The bundled `pixel_to_fpa` mapping approximates Dataset O's WFI_CEN GWCS. Across 222,434 positions in 45 exposures, the P90 absolute difference in x from using the original field angles at matched rows was 0.000013 px (maximum 0.00173 px). This compares two interfaces to the same model. For the exposure's own GWCS use `detector.get_trace` with [an open L2 file](#register-a-new-exposure).
+
+## Predict a trace from field angles
 
 The example uses source #33580 on WFI07. The saved registration belongs to G28 only. Supply the unregistered field position and choose the detector on which you want the spectrum.
 
@@ -114,7 +138,7 @@ from roman_trace import Registration, TraceModel, open_l2
 
 with open_l2("wfi07_grism_cal.asdf") as detector:
     model = TraceModel(Registration.read("pointing.json"))
-    x, y = detector.predict(model, 3984.16, 2862.95)
+    dxs, dys, wavs = detector.get_trace(model, 3984.16, 2862.95)
 ```
 
 ## How accurate is v9?
