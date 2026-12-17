@@ -49,6 +49,26 @@ print(len(rows), rows[0], rows[-1])  # 705 2295 2999
 
 The bundled `pixel_to_fpa` mapping approximates Dataset O's WFI_CEN GWCS. Across 222,434 positions in 45 exposures, the P90 absolute difference in x from using the original field angles at matched rows was 0.000013 px (maximum 0.00173 px). This compares two interfaces to the same model. For the exposure's own GWCS use `detector.get_trace` with [an open L2 file](#register-a-new-exposure).
 
+## From sky coordinates to visible spectra
+
+With the `l2` extra, package 9.2 accepts catalogue RA and Dec in degrees. Use the best available multiband centroids. The L2 file selects the **detector receiving the light**. Its GWCS is evaluated beyond the detector boundary, so a source in a chip gap can contribute to both adjacent detectors. The model applies the exposure registration once.
+
+```python
+from roman_trace import Registration, TraceModel, open_l2
+
+model = TraceModel(Registration.read("pointing.json"))
+with open_l2("wfi17_grism_cal.asdf") as detector:
+    dxs, dys, wavs = detector.get_trace_radec(model, ra, dec)
+    # For direct use on an image, request zero-based column and row instead.
+    x, y, wavs = detector.get_trace_radec(model, ra, dec, absolute=True)
+```
+
+- Offsets refer to the undispersed position returned by `detector.wcs.invert(ra, dec, with_bounding_box=False)`. Wavelengths are in µm. Default sampling follows `get_trace`.
+- `on_detector=True` keeps only centres with both coordinates in `[0, 4088)`. Check aperture edges, bad pixels and other extraction masks separately. Pass `on_detector=False` to keep off-chip samples or preserve a shared `wavelength=` or `rows=` grid.
+- A single source with no overlap returns three empty arrays. A batch preserves input order and pads each shorter spectrum on the right with NaN. Use `np.isfinite(wavs[i])` per source. If none overlap, all shapes are `(N, 0)`.
+
+**Example across a chip gap.** For G01 source #155025, use `examples/G01.json` and the same catalogue position (263.0276555635°, 73.1772312532°) on each G01 L2. WFI18 receives 216 rows at 1.066–1.291 µm and WFI17 receives 200 rows at 1.627–1.835 µm. Keep these segments separate across the unobserved interval.
+
 ## Predict a trace from field angles
 
 The example uses source #33580 on WFI07. The saved registration belongs to G28 only. Supply the unregistered field position and choose the detector on which you want the spectrum.

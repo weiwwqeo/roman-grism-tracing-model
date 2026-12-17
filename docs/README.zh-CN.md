@@ -50,6 +50,26 @@ with open_l2("wfi07_grism_cal.asdf") as detector:
     dxs, dys, wavs = detector.get_trace(model, x0, y0)
 ```
 
+## 从 RA、Dec 预测片内谱迹
+
+9.2 版提供 `get_trace_radec`，需安装 `python -m pip install ".[l2]"`。传入多波段定心后的 RA、Dec，单位为度。每帧沿用一组蓝端配准，坐标无需预先平移或旋转。打开的是接收光谱的那块探测器的 L2 文件。
+
+```python
+from roman_trace import Registration, TraceModel, open_l2
+
+model = TraceModel(Registration.read("pointing.json"))
+with open_l2("wfi17_grism_cal.asdf") as detector:
+    dxs, dys, wavs = detector.get_trace_radec(model, ra, dec)
+    # 需要直接在 L2 上定位时，改用下面的调用
+    x, y, wavs = detector.get_trace_radec(model, ra, dec, absolute=True)
+```
+
+- 默认返回相对未色散位置的像素偏移和波长（µm）。零点由 `detector.wcs.invert(ra, dec, with_bounding_box=False)` 得到，允许在片外。采样规则与 `get_trace` 相同。
+- 默认 `on_detector=True` 只保留中心线的 x 和 y 都在 `[0, 4088)` 内的点。提取孔径边缘和坏像素需另行检查。用 `on_detector=False` 可保留片外采样点，或保持指定的 `wavelength=`、`rows=` 网格对齐。
+- 单源无交集时返回三个空数组。批量输入保留源顺序，短谱末尾填 NaN，可用 `np.isfinite(wavs[i])` 筛选第 i 个源。全批无交集时形状为 `(N, 0)`。
+
+**跨片示例**　G01 的 #155025 位于 WFI17 与 WFI18 之间。用 `examples/G01.json` 配准，在两片的 G01 L2 上分别输入同一目录位置 (263.0276555635°, 73.1772312532°)。WFI18 上有 216 行，覆盖 1.066–1.291 µm。WFI17 上有 200 行，覆盖 1.627–1.835 µm。合并时保留中间未观测的波长缺口。
+
 ## 先跑离线演示
 
 在仓库根目录用 Python 3.10 或更高版本创建独立环境。v8 和 v9 使用相同的导入名。
