@@ -20,7 +20,7 @@ WFI03 的 76 个源提供 923 个 L2 测点。中图的线是 v9 预测，点是
 
 ## 从 detector 像素位置直接调用
 
-软件包 9.1 新增 `get_trace`，沿用原来的 v9 校准系数。安装 `python -m pip install .` 后即可运行。下例使用 G28 的 WFI07 上的 #33580。
+安装 `python -m pip install .` 后即可调用 `get_trace`。下例使用 G28 的 WFI07 上的 #33580。
 
 ```python
 import numpy as np
@@ -80,7 +80,7 @@ with open_l2("wfi07_grism_cal.asdf") as detector:
 
 ## 从 RA、Dec 预测片内谱迹
 
-9.2 版提供 `get_trace_radec`，需安装 `python -m pip install ".[l2]"`。传入多波段定心后的 RA、Dec，单位为度。每帧沿用一组蓝端配准，坐标无需预先平移或旋转。打开的是接收光谱的那块探测器的 L2 文件。
+调用 `get_trace_radec` 需安装 `python -m pip install ".[l2]"`。传入多波段定心后的 RA、Dec，单位为度。每帧沿用一组蓝端配准，坐标无需预先平移或旋转。打开的是接收光谱的那块探测器的 L2 文件。
 
 ```python
 from roman_trace import Registration, TraceModel, open_l2
@@ -100,7 +100,7 @@ with open_l2("wfi17_grism_cal.asdf") as detector:
 
 ## 先跑离线演示
 
-在仓库根目录用 Python 3.10 或更高版本创建独立环境。v8 和 v9 使用相同的导入名。
+在仓库根目录用 Python 3.10 或更高版本创建独立环境。
 
 ```bash
 python -m venv .venv
@@ -113,7 +113,9 @@ jupyter lab notebooks/roman_grism_trace.ipynb
 
 ![WFI07 原生 L2 谱段与横向残差](images/trace-overlay.png)
 
-这个案例特意选自改善明显的源。对 36 帧中 781 颗独立留出星的 181,598 个窗口，按指向做九折验证，绝对横向残差中位数为 0.0431 px，P90 为 0.1373 px。相同窗口上 GDPS 加蓝端配准的 P90 为 0.3791 px，v8 为 0.1397 px。这里检验给定行的横向误差，绝对波长精度和其他天区的适用性仍待验证。
+这个案例特意选自改善明显的源。对 36 帧中 781 颗独立留出星的 181,598 个窗口，按指向做九折验证，v9 的绝对横向残差中位数为 0.0431 px。在相同窗口和相同蓝端配准下，v9 相比官方 GDPS 的 P90 从 0.3791 px 降至 0.1373 px，降低了 **63.8%**。18 块探测器和 9 个指向分组的 P90 均有下降。这里检验给定行的横向误差，绝对波长精度和其他天区的适用性仍待验证。
+
+![官方 GDPS 和 v9 在相同蓝端配准下的逐帧和逐片验证结果](images/validation.png)
 
 ## 处理自己的 L2 曝光
 

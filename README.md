@@ -14,7 +14,7 @@ This is an independent research implementation. For official GRISM and PRISM mod
 
 ## Install
 
-Use Python 3.10 or later. Start in the repository root with a fresh environment. Earlier versions of this project also import as `roman_trace`.
+Use Python 3.10 or later. Start in the repository root with a fresh environment.
 
 ```bash
 python -m venv .venv
@@ -27,7 +27,7 @@ For prediction alone, use `python -m pip install .`. For Roman L2 ASDF input, us
 
 ## Pipeline input in detector pixels
 
-Package 9.1 adds `get_trace` with the same v9 calibration. Supply the **zero-based undispersed** position projected onto the target L2 detector. The detector can be `7` or `"WFI07"`. This example uses G28 source #33580.
+For `get_trace`, supply the **zero-based undispersed** position projected onto the target L2 detector. The detector can be `7` or `"WFI07"`. This example uses G28 source #33580.
 
 ```python
 import numpy as np
@@ -77,7 +77,7 @@ To save a Python fit from `register_exposure` or `fit_edges`, call `reg.write("p
 
 ## From sky coordinates to visible spectra
 
-With the `l2` extra, package 9.2 accepts catalogue RA and Dec in degrees. Use the best available multiband centroids. The L2 file selects the **detector receiving the light**. Its GWCS is evaluated beyond the detector boundary, so a source in a chip gap can contribute to both adjacent detectors. The model applies the exposure registration once.
+With the `l2` extra, `get_trace_radec` accepts catalogue RA and Dec in degrees. Use the best available multiband centroids. The L2 file selects the **detector receiving the light**. Its GWCS is evaluated beyond the detector boundary, so a source in a chip gap can contribute to both adjacent detectors. The model applies the exposure registration once.
 
 ```python
 from roman_trace import Registration, TraceModel, open_l2
@@ -187,16 +187,16 @@ with open_l2("wfi07_grism_cal.asdf") as detector:
     dxs, dys, wavs = detector.get_trace(model, 3984.16, 2862.95)
 ```
 
-## How accurate is v9?
+## How does v9 compare with GDPS?
 
-Each of nine folds withholds one pointing block from the detector fit. The comparison uses the **same 181,598 positions from 781 held-out stars** in 36 exposures. Errors are absolute cross-dispersion residuals in pixels at fixed detector row.
+Both models use the same blue-edge registration. The baseline uses the official GDPS optical model. Roman Grism Trace v9 adds the detector correction. Each of nine folds withholds one pointing block from the detector fit. The comparison uses the **same 181,598 positions from 781 held-out stars** in 36 exposures. Errors are absolute cross-dispersion residuals in pixels at fixed detector row.
 
 | Model | Median | P90 | Above 0.5 px |
 |---|---:|---:|---:|
 | GDPS + blue edges | 0.15140 | 0.37906 | 4.087% |
 | **v9** | **0.04313** | **0.13732** | **0.474%** |
 
-P90 improved relative to v8 in all nine pointing blocks and on 17 of 18 detectors. WFI02 increased from 0.12084 to 0.12157 px. These same-field results do not establish absolute wavelength accuracy or performance in other fields.
+Across the retained exposures, v9 lowered P90 by **63.8%** relative to GDPS with blue-edge registration. P90 decreased on all 18 detectors and in all nine pointing blocks. These same-field results do not establish absolute wavelength accuracy or performance in other fields.
 
 **Exposure quality matters.** In Dataset O, the nine block-opening exposures were excluded from both calibration fits. On these exposures v9 reaches a P90 of 0.280 px. Bright spectra in G06, G21, G36 and G41 can be asymmetric or split. A fixed centre-line prediction cannot undo that profile distortion. See the [exposure audit](docs/exposure_audit.csv), [per-detector and exposure statistics](docs/metrics.csv) and [calibration notes](docs/calibration.md).
 
