@@ -141,3 +141,7 @@ roman-trace predict wfi07_grism_cal.asdf sources.csv pointing.json -o traces.csv
 v9 保持 GDPS 色散关系，对每片探测器的 x 坐标做四阶空间、二阶沿谱校正。仅支持 +1 级、宽度 1 的中心线，验证区间为 1.065–1.835 µm。展源形态、邻谱解混和通量提取由下游处理。
 
 Dataset O 中的 G01、G06、G11、G16、G21、G26、G31、G36、G41 没有进入 v9 的几何或 FPA 转换拟合。G06、G21、G36、G41 的部分亮星有偏峰或双峰，建议单独检查谱形。完整的[方法和局限](calibration.md)及[上游配置来源](../THIRD_PARTY_NOTICES.md)见文档。
+
+## 致谢
+
+我们使用 OpenAI Codex 辅助实现各探测器的谱迹校正和数据处理接口、分析谱迹残差，以及编写和运行测试。Codex 也协助制作了图表、文档和演示 notebook。

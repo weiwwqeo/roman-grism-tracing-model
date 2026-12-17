@@ -202,6 +202,10 @@ Across the retained exposures, v9 lowered P90 by **63.8%** relative to GDPS with
 
 ![Validation across 45 exposures and 18 detectors](docs/images/validation.png)
 
+## Acknowledgments
+
+We used OpenAI Codex to help implement the detector corrections and pipeline interfaces, analyse trace residuals, and write and run tests. Codex also helped prepare the figures, documentation and example notebook.
+
 ## License, reference files and checks
 
 The project uses the [MIT License](LICENSE). See the separate notices below for upstream materials.
