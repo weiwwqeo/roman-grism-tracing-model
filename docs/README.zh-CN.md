@@ -1,6 +1,6 @@
 # Roman Grism Trace v9 中文指南
 
-这个研究版模型预测 Roman WFI 的 GRISM +1 级光谱中心线。18 片探测器分别采用固定几何系数，每次曝光共用一组蓝端配准参数。输入多波段直接像上的源位置，就能得到给定波长的探测器坐标。参考星需要可测蓝端，科学目标可以没有连续谱。
+这个研究版模型预测 Roman WFI GRISM 的一阶和二阶光谱中心线。18 片探测器分别采用固定几何系数，每次曝光共用一组蓝端配准参数。输入多波段直接像上的源位置，就能得到给定波长的探测器坐标。参考星需要可测蓝端，科学目标可以没有连续谱。
 
 [英文主页](../README.md) · [运行演示](../notebooks/roman_grism_trace.ipynb) · [逐曝光清单](exposure_audit.csv) · [验证统计](metrics.csv)
 
@@ -13,6 +13,27 @@ G01 只用于展示和检查，不参与 v9 几何和场角转换校准。全场
 ![G01 WFI03 三联图](images/G01-WFI03.png)
 
 WFI03 的 76 个源提供 923 个 L2 测点。中图的线是 v9 预测，点是 L2 实测质心，均用真实像素尺度。右图底色为 Δy = 0 时的模型 Δx，方块颜色由模型截距加上每条谱的实测残差中位数得到。Notebook 第 5 节可切换 18 片探测器，将 `magnification` 改为 1 即可查看真实曲率。
+
+## 按源跨探测器投影
+
+[接口说明](multi_detector.md) · [G28 示例](../examples/multi_detector.py)
+
+安装 `python -m pip install ".[l2]"` 后，将同一次曝光的 18 个 L2 文件路径传入 `paths`，输入未配准的多波段星表 ID、赤经和赤纬（度）。保留直像落在片外或片间空隙的源。
+
+```python
+from roman_trace import ExposureProjector
+
+with ExposureProjector(paths, "G28") as projector:
+    traces = projector.project(149867, 265.44319576631193, 73.17316977279923)
+
+first = traces[149867, 1]
+for part in first.segments:
+    print(part.sca, part.wavs[[0, -1]], part.mode)
+```
+
+这个源的直像位于片间空隙，一阶由 WFI09 和 WFI08 分段接收。`part.x`、`part.y` 是接收片上从零起算的像素坐标。`first.covered` 标记几何覆盖范围，`first.gaps` 返回内部缺口在波长网格上的左闭右开索引。请在各段内独立插值，不要跨片补齐缺口。
+
+二阶用于污染定位。`blue` 段在 0.990–1.150 µm 的有效区域内已应用实验性横向校正，`gdps` 段只用已配准的光学模型。不要重复叠加平移。二阶尚无独立的绝对波长定标。
 
 ## 科学抽谱的波长定标
 
@@ -153,7 +174,7 @@ roman-trace predict wfi07_grism_cal.asdf sources.csv pointing.json -o traces.csv
 
 ## 适用范围
 
-v9 保持 GDPS 色散关系，对每片探测器的 x 坐标做四阶空间、二阶沿谱校正。仅支持 +1 级、宽度 1 的中心线，验证区间为 1.065–1.835 µm。展源形态、邻谱解混和通量提取由下游处理。
+v9 保持 GDPS 色散关系，对每片探测器的 x 坐标做四阶空间、二阶沿谱校正。单片接口支持 +1 级、宽度 1 的中心线，验证区间为 1.065–1.835 µm。展源形态、邻谱解混和通量提取由下游处理。
 
 Dataset O 中的 G01、G06、G11、G16、G21、G26、G31、G36、G41 没有进入 v9 的几何或 FPA 转换拟合。G06、G21、G36、G41 的部分亮星有偏峰或双峰，建议单独检查谱形。完整的[方法和局限](calibration.md)及[上游配置来源](../THIRD_PARTY_NOTICES.md)见文档。
 

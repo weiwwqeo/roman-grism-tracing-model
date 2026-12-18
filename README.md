@@ -10,7 +10,25 @@ Predict the **Roman WFI GRISM** trace on any of the 18 detectors. This version c
 
 [Download the 19-page detector atlas](docs/G01-v9-atlas.pdf) · [Explore a detector in the notebook](notebooks/roman_grism_trace.ipynb)
 
-This is an independent research implementation. For official GRISM and PRISM models, see [RomanSpaceTelescope/GDPS_optical_model](https://github.com/RomanSpaceTelescope/GDPS_optical_model). The interface here covers **order +1, width 1**. It provides detector coordinates and wavelength, with no spectral extraction or flux calibration.
+This is an independent research implementation. For official GRISM and PRISM models, see [RomanSpaceTelescope/GDPS_optical_model](https://github.com/RomanSpaceTelescope/GDPS_optical_model). The single-detector interface covers **order +1, width 1**. The exposure interface also projects +2 for contamination studies. It provides detector coordinates and wavelength, with no spectral extraction or flux calibration.
+
+## Project a catalogue across detector gaps
+
+Supply one exposure's L2 files and unshifted catalogue sky coordinates in degrees. A direct position in a gap can produce multiple trace segments. Use each segment on its receiving detector.
+
+```python
+from roman_trace import ExposureProjector
+
+with ExposureProjector(paths, "G28") as projector:
+    traces = projector.project(149867, 265.44319576631193, 73.17316977279923)
+
+first = traces[149867, 1]
+for segment in first.segments:
+    print(segment.sca, segment.wavs[[0, -1]], segment.mode)
+# WFI09 and WFI08. first.covered is False in the gap.
+```
+
+[Projection API](docs/multi_detector.md) · [G28 example](examples/multi_detector.py). Only +1 has a calibrated wavelength axis. The +2 blue correction is experimental and transverse only.
 
 ## Calibrated wavelengths for science extraction
 

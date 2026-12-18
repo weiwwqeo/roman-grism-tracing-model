@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "roman-trace-v9"
 version = "9.3.0"
-description = "Roman WFI grism +1 trace prediction with detector-dependent wavelength calibration and blue-edge registration"
+description = "Roman WFI multi-detector grism projection with calibrated +1 wavelengths and experimental +2 geometry"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "scipy>=1.10", "PyYAML>=6"]
