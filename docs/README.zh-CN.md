@@ -14,6 +14,21 @@ G01 只用于展示和检查，不参与 v9 几何和场角转换校准。全场
 
 WFI03 的 76 个源提供 923 个 L2 测点。中图的线是 v9 预测，点是 L2 实测质心，均用真实像素尺度。右图底色为 Δy = 0 时的模型 Δx，方块颜色由模型截距加上每条谱的实测残差中位数得到。Notebook 第 5 节可切换 18 片探测器，将 `magnification` 改为 1 即可查看真实曲率。
 
+## 科学抽谱的波长定标
+
+[接口和验证](wavelength.md) · [离线演示](../notebooks/wavelength.ipynb)
+
+```python
+from roman_trace import Grism
+
+model = Grism.exposure("G28")  # 仅限 Dataset O PFAC 对应曝光
+dxs, dys, wavs = model.get_trace(3984.1632759633258, 2862.951656439302, "WFI07")
+```
+
+新曝光先调用 `register_exposure(paths, stars, calibrated=True)`，再把返回的配准参数传给 `Grism(registration)`。命令行的 register 和 predict 都要加 `--calibrated`。同次曝光 18 片共用刚体配准。蓝端只约束天体测量。每片的波长平面由恒星吸收谱确定，未色散位置在片外时仅用全局零点。
+
+返回的真空波长单位为 µm，已包含全部校正，**不要再加 1.05 nm**。在 1.065–1.835 µm 内，68 颗留出 DESI 恒星的整谱绝对残差中位数为 0.156 nm。下文的 `TraceModel`、独立函数 `get_trace` 和旧示例配准文件保留原生波长约定。
+
 ## G28 实际谱迹叠图
 
 ![G28 的 18 片探测器，金圈为源位置，青线为 v9 预测](images/focal-plane.png)

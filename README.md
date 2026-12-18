@@ -12,6 +12,21 @@ Predict the **Roman WFI GRISM** trace on any of the 18 detectors. This version c
 
 This is an independent research implementation. For official GRISM and PRISM models, see [RomanSpaceTelescope/GDPS_optical_model](https://github.com/RomanSpaceTelescope/GDPS_optical_model). The interface here covers **order +1, width 1**. It provides detector coordinates and wavelength, with no spectral extraction or flux calibration.
 
+## Calibrated wavelengths for science extraction
+
+Use `Grism` for stellar wavelength calibration and the matching geometry. [Pipeline guide and validation](docs/wavelength.md) · [Run the offline example](notebooks/wavelength.ipynb)
+
+```python
+from roman_trace import Grism
+
+model = Grism.exposure("G28")  # Dataset O PFAC only
+dxs, dys, wavs = model.get_trace(3984.1632759633258, 2862.951656439302, "WFI07")
+```
+
+`wavs` already includes the global zero point and detector correction in vacuum µm. For a new exposure, run `register_exposure(paths, stars, calibrated=True)` and pass the resulting registration to `Grism`. The CLI takes `--calibrated` on both `register` and `predict`. On 68 held-out DESI stars the median absolute whole-spectrum residual was **0.156 nm**. Validation covers 1.065–1.835 µm in PFAC.
+
+The following `TraceModel` and standalone `get_trace` examples retain the native wavelength convention for compatibility. Their example pointing files belong to that convention.
+
 ## Install
 
 Use Python 3.10 or later. Start in the repository root with a fresh environment.

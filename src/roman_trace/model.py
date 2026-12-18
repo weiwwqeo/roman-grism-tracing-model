@@ -121,7 +121,13 @@ def projection(n, fx, fy, wave):
             u, v, np.moveaxis(np.asarray(p[name + "_ijk_coeff"], float), 0, -1)
         )
 
-    dy = polyval(np.asarray(wave) - model["wl_reference"], series("ids"))
+    dw = np.asarray(wave) - model["wl_reference"]
+    # A calibrated wavelength grid maps to a different native grid per source.
+    ids = series("ids")
+    if dw.ndim == 2:
+        dy = polyval(dw, ids[:, :, None], tensor=False)
+    else:
+        dy = polyval(dw, ids)
     dx = polyval(dy, series("crv")[:, :, None], tensor=False)
     mx, my = (polyval2d(u, v, p[c + "map_ij_coeff"])[:, None] for c in "xy")
     return mpa_to_sca(n, mx + dx, my + dy)

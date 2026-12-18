@@ -138,14 +138,22 @@ def measure(a, d):
     return a
 
 
-def fit_edges(edges):
+def fit_edges(edges, *, calibrated=False):
     """Fit already selected blue-edge centroids. fx and fy are FPA equivalent pixels."""
     a = edges.reset_index(drop=True)
     if len(a) < 6 or a.sca.nunique() < 2:
         raise ValueError("Require at least six good edges across two or more detectors")
+    if "exp" in a and a.exp.nunique() != 1:
+        raise ValueError("Expected one exposure")
     fx, fy = a.fx.values, a.fy.values
     sky = np.column_stack((fx, fy))
     measured = a[["xm", "ym"]].to_numpy(float)
+    if calibrated:
+        from .grism import _calibration
+
+        # Static biases describe the edge measurement only. Never shift spectra by them.
+        biases = _calibration()["edge_bias_px"]
+        measured = measured - np.array([biases[str(sca_id(n))] for n in a.sca])
     if not np.isfinite(sky + measured).all() or np.linalg.norm(np.ptp(sky, axis=0)) < 100:
         raise ValueError("Invalid positions or insufficient spatial leverage for rotation")
 
@@ -193,7 +201,7 @@ def fit_edges(edges):
     return Registration(*map(float, params))
 
 
-def register_exposure(paths, stars):
+def register_exposure(paths, stars, *, calibrated=False):
     """paths maps SCA number to ASDF. stars is a preselected point-source DataFrame."""
     stamps = []
     groups = []
@@ -229,5 +237,5 @@ def register_exposure(paths, stars):
     with warnings.catch_warnings(), np.errstate(invalid="ignore", divide="ignore"):
         warnings.filterwarnings("ignore", message="All-NaN slice encountered")
         a = measure(a, np.concatenate(stamps))
-    reg = fit_edges(a[a.train])
+    reg = fit_edges(a[a.train], calibrated=calibrated)
     return reg, a

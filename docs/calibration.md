@@ -1,5 +1,8 @@
 # How the calibration was measured
 
+For the calibrated wavelength axis and its matching geometry, see [GRISM wavelength calibration](wavelength.md). The diagnostics below describe the native-wavelength TraceModel.
+
+
 ## Geometry
 
 The input is a multiband direct-image position projected into the coordinate system of the target exposure. The GDPS first-order prediction uses the blue-edge translation and rotation for this exposure. At detector row `row`, the additional v9 correction is a sum of Legendre products.

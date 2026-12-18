@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import Registration, TraceModel, __version__, open_l2
+from . import Grism, Registration, TraceModel, __version__, open_l2
 
 
 def main():
@@ -32,6 +32,12 @@ def main():
     predict.add_argument("registration")
     predict.add_argument("-o", "--output", required=True)
     predict.add_argument("--samples", type=int, default=101)
+    for cmd in (fit, predict):
+        cmd.add_argument(
+            "--calibrated",
+            action="store_true",
+            help="Use the PFAC wavelength solution and matching registration. Set on both commands.",
+        )
     a = parser.parse_args()
     if a.cmd == "register":
         import pandas as pd
@@ -42,7 +48,7 @@ def main():
         if f.sca.duplicated().any():
             parser.error("Use only one file per SCA")
         paths = {r.sca: a.manifest.parent / r.file for r in f.itertuples()}
-        reg, tab = register_exposure(paths, pd.read_csv(a.stars))
+        reg, tab = register_exposure(paths, pd.read_csv(a.stars), calibrated=a.calibrated)
         reg.write(a.output)
         if a.diagnostics:
             tab.to_csv(a.diagnostics, index=False)
@@ -53,7 +59,7 @@ def main():
     else:
         if a.samples < 2:
             parser.error("Need at least two wavelength samples")
-        model = TraceModel(Registration.read(a.registration))
+        model = (Grism if a.calibrated else TraceModel)(Registration.read(a.registration))
         w = np.linspace(1.065, 1.835, a.samples)
         with open_l2(a.l2) as det, open(a.catalog, newline="") as inp:
             rows = [
