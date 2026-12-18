@@ -60,3 +60,15 @@ with ExposureProjector(paths, "G28", margin=15, chunk_size=64) as projector:
 ```
 
 The iterator emits occupied segments in detector order and needs the open context. `chunk_size` controls the number of candidate sources evaluated together on a wavelength grid. For very large catalogues, pass successive source batches to the same open projector. `project` materializes the segments for the entire input. No extraction, flux subtraction, flag updates or coaddition occurs in either method.
+
+## Reproduce the L2 figures
+
+The [plotting script](../examples/plot_trace_cases.py) takes the two G28 L2 files in either order, followed by G30 WFI04. Run from the repository root with the `l2` and `demo` extras installed. Replace the filenames with your local paths.
+
+```bash
+python examples/plot_trace_cases.py G28_WFI08.asdf G28_WFI09.asdf G30_WFI04.asdf
+```
+
+Both figures mask flagged pixels and subtract each detector row’s median over a 67-column window. The [first-order cutouts](images/G28-cross-detector.png) use a fixed column origin per detector, rounded from the median predicted column. The horizontal axis shows the calibrated wavelength of each native detector row. No pixels are interpolated across the gap.
+
+The [second-order cutout](images/G30-order2-blue.png) follows the registered GDPS centreline. Zero on the vertical axis is the prediction before the blue correction. Circles mark local maxima of the median transverse profiles in five bands with boundaries at 0.990, 1.020, 1.050, 1.080, 1.110 and 1.150 µm. The script refines each peak with a three-point parabola. G30 was excluded from fitting the correction, but the same star was observed in other exposures used for fitting.

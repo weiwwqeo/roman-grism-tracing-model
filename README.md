@@ -28,7 +28,19 @@ for segment in first.segments:
 # WFI09 and WFI08. first.covered is False in the gap.
 ```
 
-[Projection API](docs/multi_detector.md) · [G28 example](examples/multi_detector.py). Only +1 has a calibrated wavelength axis. The +2 blue correction is experimental and transverse only.
+![G28 source 149867 has a first-order trace on WFI09 and WFI08 with no data in the detector gap.](docs/images/G28-cross-detector.png)
+
+*The undispersed position of source 149867 falls in the gap. The teal prediction follows the bright first-order spectrum on both detectors. The grey interval has no data in this exposure. Each L2 cutout uses its own column origin and brightness scale.*
+
+[Projection API](docs/multi_detector.md) · [G28 example](examples/multi_detector.py)
+
+### Second-order blue end
+
+![G30 WFI04 source 92793. The corrected second-order trace follows the five L2 profile peaks below the registered GDPS prediction.](docs/images/G30-order2-blue.png)
+
+*G30 was held out of the +2 fit. For source 92793 on WFI04, the bright ridge shifts from about 9 to 3 pixels below the registered GDPS prediction (orange). The teal curve follows the measured peaks (circles).*
+
+The experimental correction changes only the +2 column position over 0.990–1.150 µm where supported. The horizontal axis uses GDPS wavelength labels. Only +1 has an independently calibrated wavelength axis. [Reproduce both figures](docs/multi_detector.md#reproduce-the-l2-figures).
 
 ## Calibrated wavelengths for science extraction
 
